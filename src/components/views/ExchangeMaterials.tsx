@@ -574,7 +574,7 @@ export default function PIApprovals() {
                             <Package2 size={28} className="text-white" />
                         </div>
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-bold text-gray-800">PI Approvals </h1>
+                            <h1 className="text-2xl md:text-3xl font-bold text-gray-800">PI Approvals</h1>
                             <p className="text-gray-600">Process and approve Proforma Invoice payments</p>
                         </div>
                     </div>
