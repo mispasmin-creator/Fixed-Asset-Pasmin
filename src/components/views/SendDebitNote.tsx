@@ -5,6 +5,7 @@ import DataTable from '../element/DataTable';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { formatDate } from '@/lib/utils';
 import {
     Dialog,
     DialogContent,
@@ -29,6 +30,7 @@ import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
 
 interface StoreInPendingData {
+    plannedDate: string;
     liftNumber: string;
     indentNumber: string;
     billNo: string;
@@ -48,6 +50,7 @@ interface StoreInPendingData {
 }
 
 interface StoreInHistoryData {
+    plannedDate: string;
     liftNumber: string;
     indentNumber: string;
     billNo: string;
@@ -88,15 +91,16 @@ export default () => {
     });
 
     useEffect(() => {
-        const filteredByFirm = storeInSheet.filter(item => 
+        const filteredByFirm = storeInSheet.filter(item =>
             user.firmNameMatch.toLowerCase() === "all" || item.firmNameMatch === user.firmNameMatch
         );
-        
+
         const pendingItems = filteredByFirm.filter((i) => i.planned9 !== '' && i.actual9 === '');
         const historyItems = filteredByFirm.filter((i) => i.planned9 !== '' && i.actual9 !== '');
-        
+
         setPendingData(
             pendingItems.map((i) => ({
+                plannedDate: String(i.planned9 ?? ''),
                 liftNumber: i.liftNumber || '',
                 indentNumber: i.indentNo || '',
                 billNo: i.billNo || '',
@@ -118,6 +122,7 @@ export default () => {
 
         setHistoryData(
             historyItems.map((i) => ({
+                plannedDate: String(i.planned9 ?? ''),
                 liftNumber: i.liftNumber || '',
                 indentNumber: i.indentNo || '',
                 billNo: i.billNo || '',
@@ -142,7 +147,7 @@ export default () => {
         );
 
         const totalAmount = pendingItems.reduce((sum, item) => sum + (item.billAmount || 0), 0);
-        
+
         setStats({
             pending: pendingItems.length,
             processed: historyItems.length,
@@ -176,22 +181,37 @@ export default () => {
                 },
             ]
             : []),
-        { 
-            accessorKey: 'liftNumber', 
+        {
+            accessorKey: 'liftNumber',
             header: 'Lift No.',
             cell: ({ row }) => (
                 <span className="font-medium text-purple-700">{row.original.liftNumber}</span>
             )
         },
-        { 
-            accessorKey: 'indentNumber', 
+        {
+            accessorKey: 'plannedDate',
+            header: 'Planned Date',
+            cell: ({ row }) => (
+                <span className="whitespace-nowrap">
+                    {row.original.plannedDate
+                        ? new Date(row.original.plannedDate).toLocaleDateString('en-GB', {
+                            timeZone: 'Asia/Kolkata'
+                        })
+                        : '-'}
+                </span>
+            ),
+        },
+
+
+        {
+            accessorKey: 'indentNumber',
             header: 'Indent No.',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.indentNumber}</span>
             )
         },
-        { 
-            accessorKey: 'firmNameMatch', 
+        {
+            accessorKey: 'firmNameMatch',
             header: 'Firm',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
@@ -200,29 +220,29 @@ export default () => {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'billNo', 
+        {
+            accessorKey: 'billNo',
             header: 'Bill No.',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.billNo}</span>
             )
         },
-        { 
-            accessorKey: 'vendorName', 
+        {
+            accessorKey: 'vendorName',
             header: 'Vendor',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.vendorName}</span>
             )
         },
-        { 
-            accessorKey: 'productName', 
+        {
+            accessorKey: 'productName',
             header: 'Product',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.productName}</span>
             )
         },
-        { 
-            accessorKey: 'qty', 
+        {
+            accessorKey: 'qty',
             header: 'Qty',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-blue-50">
@@ -230,15 +250,15 @@ export default () => {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'billAmount', 
+        {
+            accessorKey: 'billAmount',
             header: 'Bill Amount',
             cell: ({ row }) => (
                 <span className="font-semibold text-green-600">₹{row.original.billAmount?.toLocaleString('en-IN')}</span>
             )
         },
-        { 
-            accessorKey: 'paymentType', 
+        {
+            accessorKey: 'paymentType',
             header: 'Payment',
             cell: ({ row }) => {
                 const type = row.original.paymentType;
@@ -270,8 +290,8 @@ export default () => {
                 );
             },
         },
-        { 
-            accessorKey: 'transportationInclude', 
+        {
+            accessorKey: 'transportationInclude',
             header: 'Transport',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
@@ -279,15 +299,15 @@ export default () => {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'amount', 
+        {
+            accessorKey: 'amount',
             header: 'Amount',
             cell: ({ row }) => (
                 <span className="font-medium">₹{row.original.amount?.toLocaleString('en-IN')}</span>
             )
         },
-        { 
-            accessorKey: 'reason', 
+        {
+            accessorKey: 'reason',
             header: 'Reason',
             cell: ({ row }) => (
                 <div className="max-w-xs truncate" title={row.original.reason}>
@@ -298,15 +318,28 @@ export default () => {
     ];
 
     const historyColumns: ColumnDef<StoreInHistoryData>[] = [
-        { 
-            accessorKey: 'liftNumber', 
+        {
+            accessorKey: 'liftNumber',
             header: 'Lift No.',
             cell: ({ row }) => (
                 <span className="font-medium text-purple-700">{row.original.liftNumber}</span>
             )
         },
-        { 
-            accessorKey: 'firmNameMatch', 
+        {
+    accessorKey: 'plannedDate',
+    header: 'Planned Date',
+    cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+            {row.original.plannedDate
+                ? new Date(row.original.plannedDate).toLocaleDateString('en-GB', {
+                    timeZone: 'Asia/Kolkata'
+                })
+                : '-'}
+        </span>
+    ),
+},
+        {
+            accessorKey: 'firmNameMatch',
             header: 'Firm',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
@@ -315,36 +348,36 @@ export default () => {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'indentNumber', 
+        {
+            accessorKey: 'indentNumber',
             header: 'Indent No.',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.indentNumber}</span>
             )
         },
-        { 
-            accessorKey: 'billNo', 
+        {
+            accessorKey: 'billNo',
             header: 'Bill No.',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.billNo}</span>
             )
         },
-        { 
-            accessorKey: 'vendorName', 
+        {
+            accessorKey: 'vendorName',
             header: 'Vendor',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.vendorName}</span>
             )
         },
-        { 
-            accessorKey: 'productName', 
+        {
+            accessorKey: 'productName',
             header: 'Product',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.productName}</span>
             )
         },
-        { 
-            accessorKey: 'qty', 
+        {
+            accessorKey: 'qty',
             header: 'Qty',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-blue-50">
@@ -352,15 +385,15 @@ export default () => {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'billAmount', 
+        {
+            accessorKey: 'billAmount',
             header: 'Bill Amount',
             cell: ({ row }) => (
                 <span className="font-semibold text-green-600">₹{row.original.billAmount?.toLocaleString('en-IN')}</span>
             )
         },
-        { 
-            accessorKey: 'paymentType', 
+        {
+            accessorKey: 'paymentType',
             header: 'Payment',
             cell: ({ row }) => {
                 const type = row.original.paymentType;
@@ -392,8 +425,8 @@ export default () => {
                 );
             },
         },
-        { 
-            accessorKey: 'transportationInclude', 
+        {
+            accessorKey: 'transportationInclude',
             header: 'Transport',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
@@ -426,8 +459,8 @@ export default () => {
                 );
             },
         },
-        { 
-            accessorKey: 'reason', 
+        {
+            accessorKey: 'reason',
             header: 'Reason',
             cell: ({ row }) => (
                 <div className="max-w-xs truncate" title={row.original.reason}>
@@ -548,7 +581,7 @@ export default () => {
         try {
             console.log('📝 Form values:', values);
             console.log('📦 Selected item:', selectedItem);
-            
+
             const currentDateTime = new Date()
                 .toLocaleString('en-GB', {
                     day: '2-digit',
@@ -610,7 +643,7 @@ export default () => {
             setTimeout(() => updateAll(), 1000);
         } catch (error) {
             console.error('❌ Error in onSubmit:', error);
-            
+
             if (error instanceof Error) {
                 toast.error(`Failed to update: ${error.message}`);
             } else {
@@ -652,7 +685,7 @@ export default () => {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -666,7 +699,7 @@ export default () => {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -687,8 +720,8 @@ export default () => {
                         <Tabs defaultValue="pending" className="w-full" onValueChange={setActiveTab}>
                             <div className="border-b">
                                 <TabsList className="h-14 bg-transparent px-6">
-                                    <TabsTrigger 
-                                        value="pending" 
+                                    <TabsTrigger
+                                        value="pending"
                                         className="data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700 data-[state=active]:border-b-2 data-[state=active]:border-purple-600 rounded-none h-14 px-4"
                                     >
                                         <AlertCircle className="mr-2 h-4 w-4" />
@@ -699,8 +732,8 @@ export default () => {
                                             </span>
                                         )}
                                     </TabsTrigger>
-                                    <TabsTrigger 
-                                        value="history" 
+                                    <TabsTrigger
+                                        value="history"
                                         className="data-[state=active]:bg-purple-50 data-[state=active]:text-purple-700 data-[state=active]:border-b-2 data-[state=active]:border-purple-600 rounded-none h-14 px-4"
                                     >
                                         <CheckCircle className="mr-2 h-4 w-4" />
@@ -713,7 +746,7 @@ export default () => {
                                     </TabsTrigger>
                                 </TabsList>
                             </div>
-                            
+
                             <div className="p-6">
                                 {/* PENDING TAB CONTENT */}
                                 <TabsContent value="pending" className="m-0">
@@ -740,7 +773,7 @@ export default () => {
                                         </div>
                                     )}
                                 </TabsContent>
-                                
+
                                 {/* HISTORY TAB CONTENT */}
                                 <TabsContent value="history" className="m-0">
                                     {historyData.length > 0 ? (
@@ -872,7 +905,7 @@ export default () => {
                                                 </FormItem>
                                             )}
                                         />
-                                        
+
                                         <FormField
                                             control={form.control}
                                             name="debitNoteNumber"
@@ -901,8 +934,8 @@ export default () => {
                                                 Cancel
                                             </Button>
                                         </DialogClose>
-                                        <Button 
-                                            type="submit" 
+                                        <Button
+                                            type="submit"
                                             className="bg-purple-600 hover:bg-purple-700 shadow-sm"
                                             disabled={form.formState.isSubmitting || uploadingFile}
                                         >
