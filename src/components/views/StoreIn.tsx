@@ -32,6 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Separator } from '../ui/separator';
 
 interface StoreInPendingData {
+    planned6: string;
     liftNumber: string;
     indentNo: string;
     billNo: string;
@@ -61,6 +62,7 @@ interface StoreInPendingData {
 }
 
 interface StoreInHistoryData {
+    planned6: string;
     liftNumber: string;
     indentNo: string;
     billNo: string;
@@ -185,6 +187,7 @@ export default () => {
 
         setTableData(
             pendingItems.map((i: StoreInSheetItem) => ({
+                planned6: i.planned6 || '',
                 liftNumber: i.liftNumber || '',
                 indentNo: i.indentNo || '',
                 billNo: String(i.billNo) || '',
@@ -230,6 +233,7 @@ export default () => {
             filteredByFirm
                 .filter((i: StoreInSheetItem) => i.actual6 !== '')
                 .map((i: StoreInSheetItem) => ({
+                    planned6: i.planned6 || '',
                     liftNumber: i.liftNumber || '',
                     indentNo: i.indentNo || '',
                     billNo: String(i.billNo) || '',
@@ -276,116 +280,142 @@ export default () => {
     }, [storeInSheet, user.firmNameMatch]);
 
    const columns: ColumnDef<RecieveItemsData>[] = [
-    ...(user.receiveItemView
-        ? [
-            {
-                header: 'Action',
-                cell: ({ row }: { row: Row<RecieveItemsData> }) => {
-                    const indent = row.original;
-                    return (
-                        <Button
-                            variant="default"
-                            size="sm"
-                            onClick={() => {
-                                setSelectedIndent(indent);
-                                setOpenDialog(true); // Open dialog directly
-                            }}
-                            className="bg-blue-600 hover:bg-blue-700 shadow-sm"
-                        >
-                            <Package className="mr-2 h-4 w-4" />
-                            Store In
-                        </Button>
-                    );
-                },
-            },
-        ]
-            : []),
-        { accessorKey: 'liftNumber', header: 'Lift Number' },
-        { accessorKey: 'indentNo', header: 'Indent No.' },
-        { accessorKey: 'poNumber', header: 'PO Number' },
-        { accessorKey: 'vendorName', header: 'Vendor Name' },
-        { accessorKey: 'productName', header: 'Product Name' },
-        { accessorKey: 'firmNameMatch', header: 'Firm Name' },
-        { 
-            accessorKey: 'billStatus', 
-            header: 'Bill Status',
-            cell: ({ row }) => {
-                const status = row.original.billStatus;
-                const bgColor = status === 'Received' ? 'bg-green-100 text-green-800' : 
-                               status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-800';
-                return (
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${bgColor}`}>
-                        {status || 'Pending'}
-                    </span>
-                );
-            }
-        },
-        { accessorKey: 'billNo', header: 'Bill No.' },
-        { 
-            accessorKey: 'qty', 
-            header: 'Qty',
-            cell: ({ row }) => (
-                <span className="font-semibold text-gray-800">{row.original.qty}</span>
-            )
-        },
-        { accessorKey: 'leadTimeToLiftMaterial', header: 'Lead Time' },
-        { accessorKey: 'typeOfBill', header: 'Type Of Bill' },
-        { 
-            accessorKey: 'billAmount', 
-            header: 'Bill Amount',
-            cell: ({ row }) => (
-                <span className="font-semibold text-gray-800">₹{row.original.billAmount?.toFixed(2)}</span>
-            )
-        },
-        { 
-            accessorKey: 'discountAmount', 
-            header: 'Discount',
-            cell: ({ row }) => (
-                <span className="font-medium text-green-600">₹{row.original.discountAmount?.toFixed(2)}</span>
-            )
-        },
-        { accessorKey: 'paymentType', header: 'Payment Type' },
-        { accessorKey: 'advanceAmountIfAny', header: 'Advance' },
-        {
-            accessorKey: 'photoOfBill',
-            header: 'Bill Photo',
-            cell: ({ row }) => {
-                const photo = row.original.photoOfBill;
-                return photo ? (
-                    <a 
-                        href={photo} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
-                    >
-                        View
-                    </a>
-                ) : (
-                    <span className="text-gray-400">-</span>
-                );
-            },
-        },
-        { accessorKey: 'transportationInclude', header: 'Transport' },
-        { accessorKey: 'transporterName', header: 'Transporter' },
-        { 
-            accessorKey: 'amount', 
-            header: 'Amount',
-            cell: ({ row }) => (
-                <span className="font-semibold text-gray-800">₹{row.original.amount?.toFixed(2)}</span>
-            )
-        },
-    ];
+       ...(user.receiveItemView
+           ? [
+                 {
+                     header: 'Action',
+                     cell: ({ row }: { row: Row<RecieveItemsData> }) => {
+                         const indent = row.original;
+                         return (
+                             <Button
+                                 variant="default"
+                                 size="sm"
+                                 onClick={() => {
+                                     setSelectedIndent(indent);
+                                     setOpenDialog(true); // Open dialog directly
+                                 }}
+                                 className="bg-blue-600 hover:bg-blue-700 shadow-sm"
+                             >
+                                 <Package className="mr-2 h-4 w-4" />
+                                 Store In
+                             </Button>
+                         );
+                     },
+                 },
+             ]
+           : []),
+       { accessorKey: 'liftNumber', header: 'Lift Number' },
+       {
+           accessorKey: 'planned6',
+           header: 'Planned Date',
+           cell: ({ row }) => {
+               const planned = row.original.planned6;
+               return planned ? formatDate(new Date(planned)) : '';
+           },
+       },
+       { accessorKey: 'indentNo', header: 'Indent No.' },
+       { accessorKey: 'poNumber', header: 'PO Number' },
+       { accessorKey: 'vendorName', header: 'Vendor Name' },
+       { accessorKey: 'productName', header: 'Product Name' },
+       { accessorKey: 'firmNameMatch', header: 'Firm Name' },
+       {
+           accessorKey: 'billStatus',
+           header: 'Bill Status',
+           cell: ({ row }) => {
+               const status = row.original.billStatus;
+               const bgColor =
+                   status === 'Received'
+                       ? 'bg-green-100 text-green-800'
+                       : status === 'Pending'
+                         ? 'bg-amber-100 text-amber-800'
+                         : 'bg-gray-100 text-gray-800';
+               return (
+                   <span className={`px-3 py-1 rounded-full text-xs font-medium ${bgColor}`}>
+                       {status || 'Pending'}
+                   </span>
+               );
+           },
+       },
+       { accessorKey: 'billNo', header: 'Bill No.' },
+       {
+           accessorKey: 'qty',
+           header: 'Qty',
+           cell: ({ row }) => (
+               <span className="font-semibold text-gray-800">{row.original.qty}</span>
+           ),
+       },
+       { accessorKey: 'leadTimeToLiftMaterial', header: 'Lead Time' },
+       { accessorKey: 'typeOfBill', header: 'Type Of Bill' },
+       {
+           accessorKey: 'billAmount',
+           header: 'Bill Amount',
+           cell: ({ row }) => (
+               <span className="font-semibold text-gray-800">
+                   ₹{row.original.billAmount?.toFixed(2)}
+               </span>
+           ),
+       },
+       {
+           accessorKey: 'discountAmount',
+           header: 'Discount',
+           cell: ({ row }) => (
+               <span className="font-medium text-green-600">
+                   ₹{row.original.discountAmount?.toFixed(2)}
+               </span>
+           ),
+       },
+       { accessorKey: 'paymentType', header: 'Payment Type' },
+       { accessorKey: 'advanceAmountIfAny', header: 'Advance' },
+       {
+           accessorKey: 'photoOfBill',
+           header: 'Bill Photo',
+           cell: ({ row }) => {
+               const photo = row.original.photoOfBill;
+               return photo ? (
+                   <a
+                       href={photo}
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+                   >
+                       View
+                   </a>
+               ) : (
+                   <span className="text-gray-400">-</span>
+               );
+           },
+       },
+       { accessorKey: 'transportationInclude', header: 'Transport' },
+       { accessorKey: 'transporterName', header: 'Transporter' },
+       {
+           accessorKey: 'amount',
+           header: 'Amount',
+           cell: ({ row }) => (
+               <span className="font-semibold text-gray-800">
+                   ₹{row.original.amount?.toFixed(2)}
+               </span>
+           ),
+       },
+   ];
 
     const historyColumns: ColumnDef<HistoryData>[] = [
         { accessorKey: 'timestamp', header: 'Timestamp' },
         { accessorKey: 'liftNumber', header: 'Lift Number' },
+        {
+            accessorKey: 'planned6',
+            header: 'Planned Date',
+            cell: ({ row }) => {
+                const planned = row.original.planned6;
+                return planned ? formatDate(new Date(planned)) : '';
+            },
+        },
         { accessorKey: 'indentNo', header: 'Indent No.' },
         { accessorKey: 'poNumber', header: 'PO Number' },
         { accessorKey: 'firmNameMatch', header: 'Firm Name' },
         { accessorKey: 'vendorName', header: 'Vendor Name' },
         { accessorKey: 'productName', header: 'Product Name' },
-        { 
-            accessorKey: 'billStatus', 
+        {
+            accessorKey: 'billStatus',
             header: 'Bill Status',
             cell: ({ row }) => {
                 const status = row.original.billStatus;
@@ -395,7 +425,7 @@ export default () => {
                         {status || 'Completed'}
                     </span>
                 );
-            }
+            },
         },
         { accessorKey: 'billNo', header: 'Bill No.' },
         { accessorKey: 'qty', header: 'Qty' },
@@ -412,9 +442,9 @@ export default () => {
             cell: ({ row }) => {
                 const photo = row.original.photoOfBill;
                 return photo ? (
-                    <a 
-                        href={photo} 
-                        target="_blank" 
+                    <a
+                        href={photo}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
                     >
@@ -428,14 +458,14 @@ export default () => {
         { accessorKey: 'transportationInclude', header: 'Transport' },
         { accessorKey: 'transporterName', header: 'Transporter' },
         { accessorKey: 'amount', header: 'Amount' },
-        { 
-            accessorKey: 'receiveStatus', 
+        {
+            accessorKey: 'receiveStatus',
             header: 'Status',
             cell: ({ row }) => (
                 <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                     {row.original.receiveStatus || 'Received'}
                 </span>
-            )
+            ),
         },
         { accessorKey: 'receivedQuantity', header: 'Received Qty' },
         {
@@ -444,9 +474,9 @@ export default () => {
             cell: ({ row }) => {
                 const photo = row.original.photoOfProduct;
                 return photo ? (
-                    <a 
-                        href={photo} 
-                        target="_blank" 
+                    <a
+                        href={photo}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
                     >
@@ -468,9 +498,9 @@ export default () => {
             cell: ({ row }) => {
                 const photo = row.original.photoOfBill;
                 return photo ? (
-                    <a 
-                        href={photo} 
-                        target="_blank" 
+                    <a
+                        href={photo}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
                     >
@@ -481,17 +511,19 @@ export default () => {
                 );
             },
         },
-        { 
-            accessorKey: 'damageOrder', 
+        {
+            accessorKey: 'damageOrder',
             header: 'Damage',
             cell: ({ row }) => {
                 const isDamaged = row.original.damageOrder === 'Yes';
                 return (
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${isDamaged ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'}`}>
+                    <span
+                        className={`px-3 py-1 rounded-full text-xs font-medium ${isDamaged ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'}`}
+                    >
                         {row.original.damageOrder || 'No'}
                     </span>
                 );
-            }
+            },
         },
         { accessorKey: 'quantityAsPerBill', header: 'Qty As Per Bill' },
         { accessorKey: 'priceAsPerPo', header: 'Price' },
@@ -542,7 +574,7 @@ export default () => {
     async function onSubmit(values: FormValues) {
         try {
             let photoUrl = '';
-            
+
             if (values.photoOfProduct) {
                 photoUrl = await uploadFile({
                     file: values.photoOfProduct,
@@ -625,7 +657,7 @@ return (
                             </div>
                         </CardContent>
                     </Card>
-                    
+
                     <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                         <CardContent className="p-5">
                             <div className="flex items-center justify-between">
@@ -637,7 +669,7 @@ return (
                             </div>
                         </CardContent>
                     </Card>
-                    
+
                     <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                         <CardContent className="p-5">
                             <div className="flex items-center justify-between">
@@ -658,8 +690,8 @@ return (
                     <Tabs defaultValue="pending" className="w-full" onValueChange={setActiveTab}>
                         <div className="border-b">
                             <TabsList className="h-14 bg-transparent px-6">
-                                <TabsTrigger 
-                                    value="pending" 
+                                <TabsTrigger
+                                    value="pending"
                                     className="data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none h-14 px-4"
                                 >
                                     <Clock className="mr-2 h-4 w-4" />
@@ -670,8 +702,8 @@ return (
                                         </span>
                                     )}
                                 </TabsTrigger>
-                                <TabsTrigger 
-                                    value="history" 
+                                <TabsTrigger
+                                    value="history"
                                     className="data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:border-b-2 data-[state=active]:border-blue-600 rounded-none h-14 px-4"
                                 >
                                     <CheckCircle className="mr-2 h-4 w-4" />
@@ -684,7 +716,7 @@ return (
                                 </TabsTrigger>
                             </TabsList>
                         </div>
-                        
+
                         <div className="p-6">
                             {/* PENDING TAB CONTENT */}
                             <TabsContent value="pending" className="m-0">
@@ -704,7 +736,7 @@ return (
                                     </div>
                                 )}
                             </TabsContent>
-                            
+
                             {/* HISTORY TAB CONTENT */}
                             <TabsContent value="history" className="m-0">
                                 {historyData.length > 0 ? (
@@ -927,8 +959,8 @@ return (
                                             Cancel
                                         </Button>
                                     </DialogClose>
-                                    <Button 
-                                        type="submit" 
+                                    <Button
+                                        type="submit"
                                         className="bg-blue-600 hover:bg-blue-700 shadow-sm"
                                         disabled={form.formState.isSubmitting}
                                     >
