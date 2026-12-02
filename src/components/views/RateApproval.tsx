@@ -21,7 +21,21 @@ import { postToSheet } from '@/lib/fetchers';
 import { toast } from 'sonner';
 import { PuffLoader as Loader } from 'react-spinners';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-import { Users, Building, User, Package, Calendar, FileText, IndianRupee } from 'lucide-react';
+// import { Users, Building, User, Package, Calendar, FileText, IndianRupee } from 'lucide-react';
+import {
+    Users,
+    Building,
+    User,
+    Package,
+    Calendar,
+    FileText,
+    IndianRupee,
+    Settings,
+    FileDigit,
+    Layers,
+    CheckCircle,
+    Pencil,
+} from 'lucide-react';
 import { Tabs, TabsContent } from '../ui/tabs';
 import { useAuth } from '@/context/AuthContext';
 import Heading from '../element/Heading';
@@ -37,6 +51,7 @@ interface RateApprovalData {
     vendors: [string, string, string, string, string, string][];
     date: string;
     firmNameMatch?: string;
+    planned3?: string;  // Digeshwar
 }
 
 interface HistoryData {
@@ -47,6 +62,7 @@ interface HistoryData {
     vendor: [string, string];
     date: string;
     firmNameMatch?: string;
+    planned3?: string; // Digeshwar
 }
 
 export default () => {
@@ -63,17 +79,14 @@ export default () => {
     useEffect(() => {
         console.log('=== RATE APPROVAL - PENDING ===');
         console.log('Total indent records:', indentSheet.length);
-        
-        const filteredByFirm = indentSheet.filter(sheet => 
+        const filteredByFirm = indentSheet.filter(sheet =>
             user.firmNameMatch.toLowerCase() === "all" || sheet.firmName === user.firmNameMatch
         );
-        
+
         console.log('Filtered by firm:', filteredByFirm.length);
-        
         const pending = filteredByFirm.filter((sheet) => {
             const hasPlanned3 = sheet.planned3 && sheet.planned3 !== '';
             const noActual3 = !sheet.actual3 || sheet.actual3 === '';
-            
             if (hasPlanned3 && noActual3) {
                 console.log('✅ Pending item:', {
                     indent: sheet.indentNumber,
@@ -81,12 +94,9 @@ export default () => {
                     actual3: sheet.actual3
                 });
             }
-            
             return hasPlanned3 && noActual3;
         });
-        
         console.log('Pending items count:', pending.length);
-        
         setTableData(
             pending.map((sheet: any) => ({
                 indentNo: sheet.indentNumber,
@@ -96,26 +106,27 @@ export default () => {
                 product: sheet.productName,
                 comparisonSheet: sheet.comparisonSheet || '',
                 date: formatDate(new Date(sheet.timestamp)),
+                planned3: sheet.planned3 || '', // DIgeshwar
                 vendors: [
                     [
-                        sheet.vendorName1, 
-                        sheet.rate1?.toString() || '0', 
+                        sheet.vendorName1,
+                        sheet.rate1?.toString() || '0',
                         sheet.paymentTerm1,
                         sheet.selectRateType1 || 'With Tax',
                         sheet.withTaxOrNot1 || 'Yes',
                         sheet.taxValue1?.toString() || '0'
                     ],
                     [
-                        sheet.vendorName2, 
-                        sheet.rate2?.toString() || '0', 
+                        sheet.vendorName2,
+                        sheet.rate2?.toString() || '0',
                         sheet.paymentTerm2,
                         sheet.selectRateType2 || 'With Tax',
                         sheet.withTaxOrNot2 || 'Yes',
                         sheet.taxValue2?.toString() || '0'
                     ],
                     [
-                        sheet.vendorName3, 
-                        sheet.rate3?.toString() || '0', 
+                        sheet.vendorName3,
+                        sheet.rate3?.toString() || '0',
                         sheet.paymentTerm3,
                         sheet.selectRateType3 || 'With Tax',
                         sheet.withTaxOrNot3 || 'Yes',
@@ -129,15 +140,15 @@ export default () => {
     // ✅ CHANGED: Filter for history - planned1 not empty, actual1 not empty
     useEffect(() => {
         console.log('=== RATE APPROVAL - HISTORY ===');
-        
-        const filteredByFirm = indentSheet.filter(sheet => 
+
+        const filteredByFirm = indentSheet.filter(sheet =>
             user.firmNameMatch.toLowerCase() === "all" || sheet.firmName === user.firmNameMatch
         );
-        
+
         const history = filteredByFirm.filter((sheet) => {
             const hasPlanned3 = sheet.planned3 && sheet.planned3 !== '';
             const hasActual3 = sheet.actual3 && sheet.actual3 !== '';
-            
+
             if (hasPlanned3 && hasActual3) {
                 console.log('✅ History item:', {
                     indent: sheet.indentNumber,
@@ -145,12 +156,12 @@ export default () => {
                     actual3: sheet.actual3
                 });
             }
-            
+
             return hasPlanned3 && hasActual3;
         });
-        
+
         console.log('History items count:', history.length);
-        
+
         setHistoryData(
             history.map((sheet: any) => ({
                 indentNo: sheet.indentNumber,
@@ -159,6 +170,7 @@ export default () => {
                 department: sheet.department,
                 product: sheet.productName,
                 date: new Date(sheet.timestamp).toDateString(),
+                planned3: sheet.planned3 || '', // Digeshwar
                 vendor: [sheet.approvedVendorName, sheet.approvedRate?.toString() || '0'],
             }))
         );
@@ -167,101 +179,193 @@ export default () => {
     const columns: ColumnDef<RateApprovalData>[] = [
         ...(user.threePartyApprovalAction
             ? [
-                {
-                    header: 'Action',
-                    id: 'action',
-                    cell: ({ row }: { row: Row<RateApprovalData> }) => {
-                        const indent = row.original;
+                  {
+                      // header: 'Action',
+                      // Digeshwar (Open)
+                      header: () => (
+                          <div className="flex items-center justify-center gap-1">
+                              <Settings className="h-4 w-4" />
+                              <span>Action</span>
+                          </div>
+                      ),
+                      // Digeshwar (Close)
+                      id: 'action',
+                      cell: ({ row }: { row: Row<RateApprovalData> }) => {
+                          const indent = row.original;
 
-                        return (
-                            <div className="flex justify-center">
-                                <DialogTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => {
-                                            setSelectedIndent(indent);
-                                        }}
-                                        className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white border-0 font-semibold rounded-lg shadow-md"
-                                    >
-                                        Approve
-                                    </Button>
-                                </DialogTrigger>
-                            </div>
-                        );
-                    },
-                },
-            ]
+                          return (
+                              <div className="flex justify-center">
+                                  <DialogTrigger asChild>
+                                      <Button
+                                          variant="outline"
+                                          onClick={() => {
+                                              setSelectedIndent(indent);
+                                          }}
+                                          className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white border-0 font-semibold rounded-lg shadow-md"
+                                      >
+                                          <CheckCircle className="h-4 w-4 mr-1" />
+                                          Approve
+                                      </Button>
+                                  </DialogTrigger>
+                              </div>
+                          );
+                      },
+                  },
+              ]
             : []),
-        { 
-            accessorKey: 'indentNo', 
-            header: 'Indent No.',
-            cell: ({ getValue }) => (
-                <div className="text-center font-bold text-blue-700">
-                    {getValue() as string}
+
+        // Digeshwar (Open)
+        {
+            accessorKey: 'planned3',
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    <span>Planned Date</span>
                 </div>
-            )
+            ),
+            cell: ({ getValue }) => {
+                const value = getValue() as string;
+
+                if (!value) return '-';
+
+                const date = new Date(value);
+
+                return (
+                    <div className="text-center">
+                        {isNaN(date.getTime()) ? value : formatDate(date)}
+                    </div>
+                );
+            },
         },
-        { 
-            accessorKey: 'firmNameMatch', 
-            header: 'Firm Name',
+        // Digeshwar (Close)
+        {
+            accessorKey: 'indentNo',
+            // header: 'Indent No.',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <FileDigit className="h-4 w-4" />
+                    <span>Indent No.</span>
+                </div>
+            ),
+            // Digeshwar (Close)
+            cell: ({ getValue }) => (
+                <div className="text-center font-bold text-blue-700">{getValue() as string}</div>
+            ),
+        },
+        {
+            accessorKey: 'firmNameMatch',
+            // header: 'Firm Name',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Building className="h-4 w-4" />
+                    <span>Firm Name</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Building className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'indenter', 
-            header: 'Indenter',
+        {
+            accessorKey: 'indenter',
+            // header: 'Indenter',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <User className="h-4 w-4" />
+                    <span>Indenter</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <User className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'department', 
-            header: 'Department',
+        {
+            accessorKey: 'department',
+            // header: 'Department',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Layers className="h-4 w-4" />
+                    <span>Department</span>
+                </div>
+            ),
+            // Digeshwar(Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Building className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'product', 
-            header: 'Product',
+        {
+            accessorKey: 'product',
+            // header: 'Product',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Package className="h-4 w-4" />
+                    <span>Product</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Package className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'date', 
-            header: 'Date',
+        {
+            accessorKey: 'date',
+            // header: 'Date',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    <span>Date</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Calendar className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
         {
             accessorKey: 'vendors',
-            header: 'Vendors',
+            // header: 'Vendors',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Users className="h-4 w-4" />
+                    <span>Vendors</span>
+                </div>
+            ),
+            // Digeshwar
             cell: ({ row }) => {
                 const vendors = row.original.vendors;
                 return (
                     <div className="grid place-items-center">
                         <div className="flex flex-col gap-2">
                             {vendors.map((vendor, index) => (
-                                <span key={index} className="rounded-full text-xs px-3 py-2 bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 border border-blue-300 font-medium">
-                                    {vendor[0]} - <IndianRupee className="inline h-3 w-3" />{vendor[1]}
+                                <span
+                                    key={index}
+                                    className="rounded-full text-xs px-3 py-2 bg-gradient-to-r from-blue-100 to-purple-100 text-blue-800 border border-blue-300 font-medium"
+                                >
+                                    {vendor[0]} - <IndianRupee className="inline h-3 w-3" />
+                                    {vendor[1]}
                                 </span>
                             ))}
                         </div>
@@ -271,14 +375,22 @@ export default () => {
         },
         {
             accessorKey: 'comparisonSheet',
-            header: 'Comparison Sheet',
+            // header: 'Comparison Sheet',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <FileText className="h-4 w-4" />
+                    <span>Comparison Sheet</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ row }) => {
                 const sheet = row.original.comparisonSheet;
                 return sheet ? (
                     <div className="flex justify-center">
-                        <a 
-                            href={sheet} 
-                            target="_blank" 
+                        <a
+                            href={sheet}
+                            target="_blank"
                             rel="noopener noreferrer"
                             className="text-blue-600 hover:text-blue-800 font-semibold underline flex items-center gap-1"
                         >
@@ -294,99 +406,192 @@ export default () => {
     ];
 
     const historyColumns: ColumnDef<HistoryData>[] = [
-        ...(user.updateVendorAction ? [
-            {
-                header: 'Action',
-                cell: ({ row }: { row: Row<HistoryData> }) => {
-                    const indent = row.original;
+        ...(user.updateVendorAction
+            ? [
+                  {
+                      // header: 'Action',
+                      // Digeshwar (Open)
+                      header: () => (
+                          <div className="flex items-center justify-center gap-1">
+                              <Settings className="h-4 w-4" />
+                              <span>Action</span>
+                          </div>
+                      ),
+                      id: 'action',
+                      // Digeshwar (Close)
+                      cell: ({ row }: { row: Row<HistoryData> }) => {
+                          const indent = row.original;
 
-                    return (
-                        <div className="flex justify-center">
-                            <DialogTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setSelectedHistory(indent);
-                                    }}
-                                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white border-0 font-semibold rounded-lg shadow-md"
-                                >
-                                    Update
-                                </Button>
-                            </DialogTrigger>
-                        </div>
-                    );
-                },
-            },
-        ] : []),
-        { 
-            accessorKey: 'indentNo', 
-            header: 'Indent No.',
-            cell: ({ getValue }) => (
-                <div className="text-center font-bold text-blue-700">
-                    {getValue() as string}
+                          return (
+                              <div className="flex justify-center">
+                                  <DialogTrigger asChild>
+                                      <Button
+                                          variant="outline"
+                                          onClick={() => {
+                                              setSelectedHistory(indent);
+                                          }}
+                                          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white border-0 font-semibold rounded-lg shadow-md"
+                                      >
+                                          <Pencil className="h-4 w-4 mr-1" />
+                                          Update
+                                      </Button>
+                                  </DialogTrigger>
+                              </div>
+                          );
+                      },
+                  },
+              ]
+            : []),
+
+        // Digeshwar (Open)
+        {
+            accessorKey: 'planned3',
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    <span>Planned Date</span>
                 </div>
-            )
+            ),
+            cell: ({ getValue }) => {
+                const value = getValue() as string;
+
+                if (!value) return '-';
+
+                const date = new Date(value);
+
+                return (
+                    <div className="text-center">
+                        {isNaN(date.getTime()) ? value : formatDate(date)}
+                    </div>
+                );
+            },
         },
-        { 
-            accessorKey: 'firmNameMatch', 
-            header: 'Firm Name',
+        // Digeshwar (Close)
+
+        {
+            accessorKey: 'indentNo',
+            // header: 'Indent No.',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <FileDigit className="h-4 w-4" />
+                    <span>Indent No.</span>
+                </div>
+            ),
+            // Digeshwar (Close)
+            cell: ({ getValue }) => (
+                <div className="text-center font-bold text-blue-700">{getValue() as string}</div>
+            ),
+        },
+        {
+            accessorKey: 'firmNameMatch',
+            // header: 'Firm Name',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Building className="h-4 w-4" />
+                    <span>Firm Name</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Building className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'indenter', 
-            header: 'Indenter',
+        {
+            accessorKey: 'indenter',
+            // header: 'Indenter',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <User className="h-4 w-4" />
+                    <span>Indenter</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <User className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'department', 
-            header: 'Department',
+        {
+            accessorKey: 'department',
+            // header: 'Department',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Layers className="h-4 w-4" />
+                    <span>Department</span>
+                </div>
+            ),
+            // Digeshwar(Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Building className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'product', 
-            header: 'Product',
+        {
+            accessorKey: 'product',
+            // header: 'Product',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Package className="h-4 w-4" />
+                    <span>Product</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Package className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
-        { 
-            accessorKey: 'date', 
-            header: 'Date',
+        {
+            accessorKey: 'date',
+            // header: 'Date',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    <span>Date</span>
+                </div>
+            ),
+            // Digeshwar (Close)
             cell: ({ getValue }) => (
                 <div className="text-center">
                     <Calendar className="inline mr-2 h-4 w-4 text-gray-600" />
                     {getValue() as string}
                 </div>
-            )
+            ),
         },
         {
             accessorKey: 'vendor',
-            header: 'Vendor',
+            // header: 'Vendor',
+            // Digeshwar (Open)
+            header: () => (
+                <div className="flex items-center justify-center gap-1">
+                    <Users className="h-4 w-4" />
+                    <span>Vendor</span>
+                </div>
+            ),
+            // Digeshwar
             cell: ({ row }) => {
                 const vendor = row.original.vendor;
                 return (
                     <div className="grid place-items-center">
                         <div className="flex flex-col gap-1">
                             <span className="rounded-full text-xs px-3 py-2 bg-gradient-to-r from-green-100 to-blue-100 text-green-800 border border-green-300 font-medium">
-                                {vendor[0]} - <IndianRupee className="inline h-3 w-3" />{vendor[1]}
+                                {vendor[0]} - <IndianRupee className="inline h-3 w-3" />
+                                {vendor[1]}
                             </span>
                         </div>
                     </div>
@@ -411,9 +616,9 @@ export default () => {
             const filtered = indentSheet.filter((s) => s.indentNumber === selectedIndent?.indentNo);
             console.log("🔍 Filtered data:", filtered);
             console.log("🔍 First item rowIndex:", filtered[0]?.rowIndex);
-            
+
             const selectedVendor = selectedIndent?.vendors[values.vendor];
-            
+
             const updatedRows = filtered.map((prev: any) => ({
                 rowIndex: prev.rowIndex,
                 actual3: new Date().toISOString(),
@@ -423,11 +628,11 @@ export default () => {
                 withTaxOrNot4: selectedVendor?.[4] || 'Yes',
                 taxValue4: selectedVendor?.[5] || '0',
             }));
-            
+
             console.log("📤 Sending to backend:", updatedRows);
-            
+
             await postToSheet(updatedRows, 'update');
-            
+
             toast.success(`Approved vendor for ${selectedIndent?.indentNo}`);
             setOpenDialog(false);
             form.reset();
@@ -507,7 +712,7 @@ export default () => {
                         >
                             <Users size={50} className="text-purple-600" />
                         </Heading>
-                        
+
                         <div className="bg-white rounded-2xl shadow-xl border-2 border-gray-100 p-6 mb-6">
                             <TabsContent value="pending" className="mt-0">
                                 <DataTable
@@ -546,7 +751,7 @@ export default () => {
                                             </span>
                                         </DialogDescription>
                                     </DialogHeader>
-                                    
+
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 bg-gradient-to-r from-purple-50 to-blue-50 py-4 px-6 rounded-xl border-2 border-gray-200">
                                         <div className="space-y-1">
                                             <p className="font-semibold text-gray-700">Indenter</p>
@@ -567,7 +772,7 @@ export default () => {
                                             </p>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="grid gap-4">
                                         <FormField
                                             control={form.control}
@@ -594,7 +799,7 @@ export default () => {
                                                                                             <p className="text-sm text-muted-foreground">
                                                                                                 Payment Term: {vendor[2]}
                                                                                             </p>
-                                                                                            
+
                                                                                             {vendor[3] === 'Basic Rate' && vendor[4] === 'No' ? (
                                                                                                 <p className="text-xs text-orange-600 font-medium mt-1 bg-orange-100 px-2 py-1 rounded-full inline-block">
                                                                                                 📊 Without Tax - GST: {vendor[5]}%
@@ -633,19 +838,19 @@ export default () => {
                                             )}
                                         />
                                     </div>
-                                    
+
                                     <DialogFooter className="flex justify-center gap-4 pt-6">
                                         <DialogClose asChild>
-                                            <Button 
-                                                variant="outline" 
+                                            <Button
+                                                variant="outline"
                                                 className="border-2 border-gray-300 rounded-xl px-8 py-3 text-lg font-semibold"
                                             >
                                                 Close
                                             </Button>
                                         </DialogClose>
 
-                                        <Button 
-                                            type="submit" 
+                                        <Button
+                                            type="submit"
                                             disabled={form.formState.isSubmitting}
                                             className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white rounded-xl px-8 py-3 text-lg font-semibold border-0"
                                         >
@@ -680,7 +885,7 @@ export default () => {
                                             </span>
                                         </DialogDescription>
                                     </DialogHeader>
-                                    
+
                                     <div className="grid gap-4">
                                         <FormField
                                             control={historyUpdateForm.control}
@@ -689,9 +894,9 @@ export default () => {
                                                 <FormItem>
                                                     <FormLabel className="font-semibold text-gray-700 text-lg">Rate</FormLabel>
                                                     <FormControl>
-                                                        <Input 
-                                                            type="number" 
-                                                            {...field} 
+                                                        <Input
+                                                            type="number"
+                                                            {...field}
                                                             className="h-12 border-2 border-gray-300 rounded-xl text-lg text-center"
                                                         />
                                                     </FormControl>
@@ -702,8 +907,8 @@ export default () => {
 
                                     <DialogFooter className="flex justify-center gap-4">
                                         <DialogClose asChild>
-                                            <Button 
-                                                variant="outline" 
+                                            <Button
+                                                variant="outline"
                                                 className="border-2 border-gray-300 rounded-xl px-8 py-3 text-lg font-semibold"
                                             >
                                                 Close
