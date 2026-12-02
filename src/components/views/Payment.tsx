@@ -8,8 +8,10 @@ import { toast } from 'sonner';
 import { CreditCard, ExternalLink, Truck, DollarSign, FileText, Package, MapPin, Receipt, Car } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { formatDate } from '@/lib/utils';
 
 interface FreightPaymentData {
+    planned1: string;
     indentNumber: string;
     vendorName: string;
     vehicleNumber: string;
@@ -20,9 +22,9 @@ interface FreightPaymentData {
     rateType: string;
     amount1: number;
     biltyImage: string;
-    
+
     firmNameMatch: string;
-    paymentForm: string;  // Contains the Google Form link
+    paymentForm: string; // Contains the Google Form link
     fFPPaymentNumber: string;
 }
 
@@ -40,18 +42,18 @@ export default function FreightPayment() {
     // Function to validate and clean Google Form URLs
     const getValidGoogleFormLink = useCallback((link: string): string => {
         if (!link || link.trim() === '') return '';
-        
+
         const trimmedLink = link.trim();
-        
+
         // Check if it's a valid Google Form URL
-        const isGoogleForm = trimmedLink.includes('docs.google.com/forms') || 
+        const isGoogleForm = trimmedLink.includes('docs.google.com/forms') ||
                              trimmedLink.includes('forms.gle');
-        
+
         // If it's already a Google Form link, return it as is
         if (isGoogleForm) {
             return trimmedLink.startsWith('http') ? trimmedLink : `https://${trimmedLink}`;
         }
-        
+
         // If it's not a Google Form, show error
         console.warn('Invalid Google Form link:', trimmedLink);
         return '';
@@ -60,7 +62,7 @@ export default function FreightPayment() {
     // Function to handle payment button click
     const handleMakePayment = useCallback((item: FreightPaymentData) => {
         const googleFormLink = getValidGoogleFormLink(item.paymentForm);
-        
+
         if (!googleFormLink) {
             toast.error('No valid Google Form link available for this item');
             return;
@@ -68,11 +70,11 @@ export default function FreightPayment() {
 
         // Open Google Form in a new tab with security attributes
         const newWindow = window.open(
-            googleFormLink, 
-            '_blank', 
+            googleFormLink,
+            '_blank',
             'noopener,noreferrer,width=800,height=600'
         );
-        
+
         if (newWindow) {
             newWindow.opener = null;
             toast.info(`Opening payment form for ${item.indentNumber}...`);
@@ -83,23 +85,24 @@ export default function FreightPayment() {
 
     useEffect(() => {
         // Filter items where Planned1 is not empty and Actual1 is empty
-        const filteredByFirm = fullkittingSheet.filter(item => 
+        const filteredByFirm = fullkittingSheet.filter(item =>
             user.firmNameMatch.toLowerCase() === "all" || item.firmNameMatch === user.firmNameMatch
         );
 
-        const pendingItems = filteredByFirm.filter(item => 
+        const pendingItems = filteredByFirm.filter(item =>
             item.planned1 && item.planned1 !== '' && (!item.actual1 || item.actual1 === '')
         );
-        
-        const completedItems = filteredByFirm.filter(item => 
+
+        const completedItems = filteredByFirm.filter(item =>
             item.actual1 && item.actual1 !== ''
         );
 
         // Process data and validate links
         const processedData = pendingItems.map((item) => {
             const paymentFormLink = getValidGoogleFormLink(item.paymentForm || '');
-            
+
             return {
+                planned1: item.planned1 || '',
                 indentNumber: item.indentNumber || '',
                 vendorName: item.vendorName || '',
                 vehicleNumber: item.vehicleNumber || item.vehicleNo || '',
@@ -131,7 +134,7 @@ export default function FreightPayment() {
             cell: ({ row }: { row: Row<FreightPaymentData> }) => {
                 const item = row.original;
                 const hasValidLink = item.paymentForm && item.paymentForm !== '';
-                
+
                 return (
                     <Button
                         variant="default"
@@ -146,15 +149,22 @@ export default function FreightPayment() {
                 );
             },
         },
-        { 
-            accessorKey: 'indentNumber', 
+        {
+            accessorKey: 'indentNumber',
             header: 'Indent No.',
             cell: ({ row }) => (
                 <span className="font-medium text-blue-700">{row.original.indentNumber}</span>
             )
         },
-        { 
-            accessorKey: 'firmNameMatch', 
+        {
+            accessorKey: 'planned1',
+            header: 'Planned Date',
+            cell: ({ row }) => row.original.planned1
+                ? formatDate(new Date(row.original.planned1))
+                : '',
+        },
+        {
+            accessorKey: 'firmNameMatch',
             header: 'Firm',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
@@ -162,15 +172,15 @@ export default function FreightPayment() {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'vendorName', 
+        {
+            accessorKey: 'vendorName',
             header: 'Vendor Name',
             cell: ({ row }) => (
                 <span className="font-medium">{row.original.vendorName}</span>
             )
         },
-        { 
-            accessorKey: 'vehicleNumber', 
+        {
+            accessorKey: 'vehicleNumber',
             header: 'Vehicle No.',
             cell: ({ row }) => (
                 <div className="flex items-center gap-1">
@@ -179,8 +189,8 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'from', 
+        {
+            accessorKey: 'from',
             header: 'From',
             cell: ({ row }) => (
                 <div className="flex items-center gap-1">
@@ -189,8 +199,8 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'to', 
+        {
+            accessorKey: 'to',
             header: 'To',
             cell: ({ row }) => (
                 <div className="flex items-center gap-1">
@@ -199,8 +209,8 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'materialLoadDetails', 
+        {
+            accessorKey: 'materialLoadDetails',
             header: 'Material Details',
             cell: ({ row }) => (
                 <div className="max-w-[150px] truncate" title={row.original.materialLoadDetails}>
@@ -209,8 +219,8 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'biltyNumber', 
+        {
+            accessorKey: 'biltyNumber',
             header: 'Bilty No.',
             cell: ({ row }) => (
                 <div className="flex items-center gap-1">
@@ -219,8 +229,8 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'rateType', 
+        {
+            accessorKey: 'rateType',
             header: 'Rate Type',
             cell: ({ row }) => (
                 <Badge variant="outline" className={row.original.rateType === 'Fixed' ? "bg-blue-50 text-blue-700" : "bg-green-50 text-green-700"}>
@@ -228,8 +238,8 @@ export default function FreightPayment() {
                 </Badge>
             )
         },
-        { 
-            accessorKey: 'amount1', 
+        {
+            accessorKey: 'amount1',
             header: 'Amount',
             cell: ({ row }) => (
                 <div className="flex items-center gap-1">
@@ -238,14 +248,14 @@ export default function FreightPayment() {
                 </div>
             )
         },
-        { 
-            accessorKey: 'biltyImage', 
+        {
+            accessorKey: 'biltyImage',
             header: 'Bilty Image',
             cell: ({ row }) => (
                 row.original.biltyImage ? (
-                    <a 
-                        href={row.original.biltyImage} 
-                        target="_blank" 
+                    <a
+                        href={row.original.biltyImage}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 text-sm underline flex items-center gap-1"
                     >
@@ -257,15 +267,15 @@ export default function FreightPayment() {
                 )
             )
         },
-        // { 
-        //     accessorKey: 'paymentForm', 
+        // {
+        //     accessorKey: 'paymentForm',
         //     header: 'Form Link',
         //     cell: ({ row }) => {
         //         const link = row.original.paymentForm;
         //         return link ? (
-        //             <a 
-        //                 href={link} 
-        //                 target="_blank" 
+        //             <a
+        //                 href={link}
+        //                 target="_blank"
         //                 rel="noopener noreferrer"
         //                 className="text-blue-600 hover:text-blue-800 text-sm underline flex items-center gap-1"
         //                 onClick={(e) => {
@@ -281,8 +291,8 @@ export default function FreightPayment() {
         //         );
         //     }
         // },
-        // { 
-        //     accessorKey: 'fFPPaymentNumber', 
+        // {
+        //     accessorKey: 'fFPPaymentNumber',
         //     header: 'FFP No.',
         //     cell: ({ row }) => (
         //         <span className="font-medium text-purple-700">{row.original.fFPPaymentNumber || '-'}</span>
@@ -318,7 +328,7 @@ export default function FreightPayment() {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -332,7 +342,7 @@ export default function FreightPayment() {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -367,7 +377,7 @@ export default function FreightPayment() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                    
+
                         <DataTable
                             data={tableData}
                             columns={columns}

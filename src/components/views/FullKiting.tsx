@@ -27,8 +27,10 @@ import { Truck, Package, Upload, MapPin, Car, Receipt, DollarSign } from 'lucide
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Separator } from '../ui/separator';
 import { Badge } from '../ui/badge';
+import { formatDate } from '@/lib/utils';
 
 interface FullkittingData {
+    planned: string;
     indentNumber: string;
     vendorName: string;
     productName: string;
@@ -56,7 +58,7 @@ export default function FullKitting() {
     });
 
     useEffect(() => {
-        const filteredByFirm = fullkittingSheet.filter(item => 
+        const filteredByFirm = fullkittingSheet.filter(item =>
             user.firmNameMatch.toLowerCase() === "all" || item.firmNameMatch === user.firmNameMatch
         );
 
@@ -65,6 +67,7 @@ export default function FullKitting() {
 
         setTableData(
             pendingItems.map((item) => ({
+                planned: item.planned || '',
                 indentNumber: item.indentNumber || '',
                 vendorName: item.vendorName || '',
                 productName: item.productName || '',
@@ -110,72 +113,79 @@ export default function FullKitting() {
                 );
             },
         },
-        { 
-            accessorKey: 'indentNumber', 
+        {
+            accessorKey: 'indentNumber',
             header: 'Indent No.',
             cell: ({ row }) => (
                 <span className="font-medium text-blue-700">{row.original.indentNumber}</span>
-            )
+            ),
         },
-        { 
-            accessorKey: 'firmNameMatch', 
+        {
+            accessorKey: 'planned',
+            header: 'Planned Date',
+            cell: ({ row }) =>
+                row.original.planned ? formatDate(new Date(row.original.planned)) : '',
+        },
+        {
+            accessorKey: 'firmNameMatch',
             header: 'Firm',
             cell: ({ row }) => (
                 <Badge variant="outline" className="bg-gray-50">
                     {row.original.firmNameMatch}
                 </Badge>
-            )
+            ),
         },
-        { 
-            accessorKey: 'vendorName', 
+        {
+            accessorKey: 'vendorName',
             header: 'Vendor',
-            cell: ({ row }) => (
-                <span className="font-medium">{row.original.vendorName}</span>
-            )
+            cell: ({ row }) => <span className="font-medium">{row.original.vendorName}</span>,
         },
-        { 
-            accessorKey: 'productName', 
+        {
+            accessorKey: 'productName',
             header: 'Product',
-            cell: ({ row }) => (
-                <span className="font-medium">{row.original.productName}</span>
-            )
+            cell: ({ row }) => <span className="font-medium">{row.original.productName}</span>,
         },
-        { 
-            accessorKey: 'qty', 
+        {
+            accessorKey: 'qty',
             header: 'Quantity',
             cell: ({ row }) => (
                 <span className="font-semibold text-gray-800">{row.original.qty}</span>
-            )
+            ),
         },
-        { 
-            accessorKey: 'billNo', 
+        {
+            accessorKey: 'billNo',
             header: 'Bill No.',
             cell: ({ row }) => (
                 <span className="font-medium text-gray-700">{row.original.billNo}</span>
-            )
+            ),
         },
-        { 
-            accessorKey: 'transportingInclude', 
+        {
+            accessorKey: 'transportingInclude',
             header: 'Transport',
             cell: ({ row }) => {
                 const hasTransport = row.original.transportingInclude === 'Yes';
                 return (
-                    <Badge variant={hasTransport ? "default" : "outline"} className={hasTransport ? "bg-green-100 text-green-800" : ""}>
+                    <Badge
+                        variant={hasTransport ? 'default' : 'outline'}
+                        className={hasTransport ? 'bg-green-100 text-green-800' : ''}
+                    >
                         {row.original.transportingInclude || 'No'}
                     </Badge>
                 );
-            }
+            },
         },
-        { 
-            accessorKey: 'transporterName', 
-            header: 'Transporter'
+        {
+            accessorKey: 'transporterName',
+            header: 'Transporter',
         },
-        { 
-            accessorKey: 'amount', 
+        {
+            accessorKey: 'amount',
             header: 'Amount',
             cell: ({ row }) => (
-                <span className="font-semibold text-green-600">₹{row.original.amount?.toFixed(2)}</span>
-            )
+                <span className="font-semibold text-green-600">
+                    ₹{row.original.amount?.toFixed(2)}
+                </span>
+            ),
         },
     ];
 
@@ -303,7 +313,7 @@ export default function FullKitting() {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -317,7 +327,7 @@ export default function FullKitting() {
                                 </div>
                             </CardContent>
                         </Card>
-                        
+
                         <Card className="bg-white shadow border-0 hover:shadow-md transition-shadow">
                             <CardContent className="p-5">
                                 <div className="flex items-center justify-between">
@@ -422,8 +432,8 @@ export default function FullKitting() {
                                                             <Truck className="h-4 w-4" />
                                                             FMS Name
                                                         </FormLabel>
-                                                        <Select 
-                                                            onValueChange={field.onChange} 
+                                                        <Select
+                                                            onValueChange={field.onChange}
                                                             value={field.value}
                                                             defaultValue="Store Fms"
                                                         >
@@ -481,10 +491,10 @@ export default function FullKitting() {
                                                             Vehicle Number
                                                         </FormLabel>
                                                         <FormControl>
-                                                            <Input 
-                                                                placeholder="Enter vehicle number" 
+                                                            <Input
+                                                                placeholder="Enter vehicle number"
                                                                 className="border-gray-300 focus:border-blue-500"
-                                                                {...field} 
+                                                                {...field}
                                                             />
                                                         </FormControl>
                                                         <FormMessage />
@@ -526,10 +536,10 @@ export default function FullKitting() {
                                                             From Location
                                                         </FormLabel>
                                                         <FormControl>
-                                                            <Input 
-                                                                placeholder="Enter source location" 
+                                                            <Input
+                                                                placeholder="Enter source location"
                                                                 className="border-gray-300 focus:border-blue-500"
-                                                                {...field} 
+                                                                {...field}
                                                             />
                                                         </FormControl>
                                                         <FormMessage />
@@ -547,10 +557,10 @@ export default function FullKitting() {
                                                             To Location
                                                         </FormLabel>
                                                         <FormControl>
-                                                            <Input 
-                                                                placeholder="Enter destination location" 
+                                                            <Input
+                                                                placeholder="Enter destination location"
                                                                 className="border-gray-300 focus:border-blue-500"
-                                                                {...field} 
+                                                                {...field}
                                                             />
                                                         </FormControl>
                                                         <FormMessage />
@@ -660,17 +670,17 @@ export default function FullKitting() {
 
                                     <DialogFooter className="gap-2">
                                         <DialogClose asChild>
-                                            <Button 
-                                                type="button" 
-                                                variant="outline" 
+                                            <Button
+                                                type="button"
+                                                variant="outline"
                                                 className="border-gray-300"
                                                 disabled={isSubmitting}
                                             >
                                                 Cancel
                                             </Button>
                                         </DialogClose>
-                                        <Button 
-                                            type="submit" 
+                                        <Button
+                                            type="submit"
                                             className="bg-blue-600 hover:bg-blue-700 shadow-sm"
                                             disabled={isSubmitting}
                                         >
